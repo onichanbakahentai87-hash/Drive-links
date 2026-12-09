@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drive Links</title>
+<meta name="claude:search" content="A personal link organizer for saving Google Drive links with names, thumbnails, authors, types and tags. Search, filter by tag, jump by letter, and sync between devices. Teal, clean look with light and dark modes.">
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#08677a">
+<style>
+:root{color-scheme:light;--bg:#eef3f4;--card:#fff;--ink:#14262b;--mute:#546a70;--line:#cbd8db;--accent:#08677a;--on:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1c20;--card:#182a2f;--ink:#e4eff1;--mute:#9ab1b7;--line:#2c444b;--accent:#5cc6d8;--on:#06232a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px 40px 16px 16px}
+#az{position:fixed;right:2px;top:12vh;height:76vh;width:32px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 0}
+#az button{border:0;background:none;padding:0;width:100%;font-size:11px;line-height:1;font-weight:700;color:var(--accent);flex:1}
+#az button:disabled{color:var(--mute);opacity:.35;cursor:default}
+h1{margin:0 0 12px;font-size:1.6rem}
+input,button,select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);color:var(--ink)}
+input{width:100%;margin-bottom:8px}
+button{cursor:pointer}
+.primary{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tag{padding:3px 10px;border-radius:99px;font-size:.85rem}
+.tag[aria-pressed=true]{background:var(--accent);color:var(--on)}
+ul{list-style:none;padding:0}
+li{background:var(--card);border-left:4px solid var(--accent);border-radius:6px;padding:12px;margin-bottom:8px;overflow-wrap:anywhere}
+a{color:var(--accent);font-weight:600}
+small{color:var(--mute);display:block}
+li img{width:100%;height:140px;object-fit:cover;border-radius:6px;display:block;margin-bottom:8px}
+summary{cursor:pointer;font-weight:600;padding:8px 0}
+#chips .row{max-height:160px;overflow-y:auto;padding:2px}
+.pick{max-height:120px;overflow-y:auto;padding:2px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}
+.box>summary{font-size:1.05rem;padding:2px 0}
+.box[open]>summary{margin-bottom:8px}
+.abc{display:flex;gap:4px;overflow-x:auto;margin:8px 0;padding-bottom:4px}
+.abc .tag{flex:none}
+.abc button:disabled{opacity:.3;cursor:default}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.tgrid h3{grid-column:1/-1;text-align:center;margin:10px 0 2px;font-size:1.2rem}
+.tcell{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;text-align:center}
+.tcell .tn{flex:1;overflow-wrap:anywhere}
+.tcell .tc{font-size:.8rem;opacity:.7}
+.tcell[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.pager{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:12px 0}
+
+#menu h1{font-size:2rem;margin:8px 0 2px}
+#menu .sub{color:var(--mute);margin:0 0 16px}
+#menu .msearch{margin:0 0 16px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.mtile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line);min-height:96px;color:var(--ink)}
+.mtile svg,.mrow svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mtile b{font-size:1.05rem}
+.mtile span{color:var(--mute);font-size:.85rem}
+.mtile:active,.mrow:active,.mcont:active{transform:scale(.98)}
+.mtile.main{grid-column:1/-1;background:var(--accent);border-color:var(--accent);color:var(--on);min-height:112px}
+.mtile.main svg{stroke:var(--on);width:30px;height:30px}
+.mtile.main b{font-size:1.4rem}
+.mtile.main span{color:var(--on);opacity:.85}
+.mcont{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px;padding:10px;margin:0 0 10px;font-weight:400}
+.mcont img{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none}
+.mcont b{display:block;font-weight:600;overflow-wrap:anywhere}
+.mcont small{margin:0}
+#menu h2{font-size:1rem;margin:20px 0 6px;color:var(--mute);font-weight:600}
+.mrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-bottom:8px;border-radius:12px;padding:12px 14px}
+.mrow span{display:block;color:var(--mute);font-size:.85rem}
+.back{margin:0 0 8px;padding:6px 12px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="menu" aria-label="Main menu">
+<h1>Drive Links</h1>
+<p class="sub" id="msub"></p>
+<input id="mq" class="msearch" type="search" placeholder="Search all links" aria-label="Search all links" enterkeyhint="search">
+<a id="mcont" class="mcont" hidden target="_blank" rel="noopener"></a>
+<div class="mgrid">
+<button class="mtile main" data-go="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><b>Library</b><span id="m-lib"></span></button>
+<button class="mtile" data-go="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><b>Add a link</b><span>Paste a Drive link</span></button>
+<button class="mtile" data-go="author:"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><b>Authors</b><span id="m-author"></span></button>
+<button class="mtile" data-go="type:"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><b>Types</b><span id="m-type"></span></button>
+<button class="mtile" data-go="tags"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg><b>Tags</b><span id="m-tag"></span></button>
+</div>
+<h2>Devices and backup</h2>
+<button class="mrow" data-go="sync"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg><div><b>Sync between devices</b><span id="m-sync"></span></div></button>
+<button class="mrow" data-go="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><div><b>Export backup</b><span>Save all links to a file</span></div></button>
+<button class="mrow" data-go="import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg><div><b>Import backup</b><span>Add links from a backup file</span></div></button>
+</section>
+<div id="library" hidden>
+<button type="button" class="back" id="tomenu">‹ Menu</button>
+<h1>Library</h1>
+<div class="row" style="flex-wrap:nowrap"><input id="q" type="search" placeholder="Search names, authors, tags and types" style="flex:1;min-width:0;margin:0"><select id="scope" aria-label="Search in" style="flex:none;max-width:42%"><option value="0">All</option><option value="1">Name</option><option value="2">Author</option><option value="3">Tag</option><option value="4">Type</option></select></div>
+<div class="row" id="hits"></div>
+<details id="adder"><summary>Add or edit a link</summary>
+<form id="form">
+  <input id="title" placeholder="Name" required>
+  <input id="url" type="url" placeholder="Paste Drive link" required>
+  <small id="thumbmsg" role="alert"></small>
+  <img id="preview" alt="Thumbnail preview" hidden style="width:100%;max-height:220px;object-fit:contain;margin-bottom:8px">
+  <label>Thumbnail (optional)<input id="thumb" type="file" accept="image/*"></label>
+  <label><input id="nothumb" type="checkbox" style="width:auto"> Remove current thumbnail</label>
+  <strong>Author</strong>
+  <input id="author" placeholder="Author (separate several with commas)">
+  <input id="findauthor" type="search" placeholder="Search saved authors"><div class="row pick" id="pickauthor"></div>
+  <div class="row"><input id="newauthor" placeholder="New author name" style="flex:1;width:auto;margin:0"><button type="button" id="addauthor">Add author</button></div>
+  <strong>Tags</strong>
+  <input id="tags" placeholder="Tags, separated by commas">
+  <input id="findtags" type="search" placeholder="Search saved tags"><div class="row pick" id="picktags"></div>
+  <div class="row"><input id="newtag" placeholder="New tag name" style="flex:1;width:auto;margin:0"><button type="button" id="addtag">Add tag</button></div>
+  <strong>Type</strong>
+  <input id="findtype" type="search" placeholder="Search saved types">
+  <div class="row" id="types"></div>
+  <div class="row"><input id="newtype" placeholder="New type name" style="flex:1;width:auto;margin:0"><button type="button" id="addtype">Add type</button></div>
+  <div class="row"><button class="primary" id="save">Add link</button><button type="reset">Clear</button></div>
+</form>
+</details>
+<label>Show links with <select id="mode"><option value="all">all selected filters</option><option value="any">any selected filter</option></select></label>
+<div id="chips"></div>
+<label>Sort links <select id="order"><option value="az">A to Z</option><option value="new">as added</option></select></label>
+<div class="row" id="tools"></div>
+<ul id="list"></ul>
+<details id="sync"><summary>Sync between devices</summary>
+<input id="code" placeholder="Account code (same on every device)" autocomplete="username">
+<input id="pass" type="password" placeholder="Password" autocomplete="current-password">
+<div class="row"><button type="button" id="connect" class="primary">Unlock account</button><button type="button" id="create">Create account</button><button type="button" id="signout">Sign out</button></div>
+<small id="syncmsg" role="status"></small></details>
+<div class="row"><button id="exp">Export backup</button><button id="imp">Import backup</button><input id="file" type="file" accept=".json" hidden><input id="thumbquick" type="file" accept="image/*" hidden></div>
+<small id="msg" role="status"></small>
+</div>
+</main>
+<nav id="az" aria-label="Jump to letter" hidden></nav>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const $=id=>document.getElementById(id), KEY='driveLinks';
+let links=[], active='', editing=null;
+try{links=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){$('msg').textContent='Could not read saved links in this browser.'}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(links))}catch(e){alert('Storage is full or blocked. This change was not saved.');$('msg').textContent='Could not save. Export a backup now.'}syncPush()}
+function el(tag,text,cls){const n=document.createElement(tag);n.textContent=text||'';if(cls)n.className=cls;return n}
+function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b}
+let made=[],picking=false;
+const TYPES=['manga','manhwa','animated','live action'];
+const nm=t=>t.replace(/^(author|type):/,'');
+const grp=t=>t.startsWith('author:')?'author:':t.startsWith('type:')?'type:':'';
+const clean=t=>String(t).normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
+const split=v=>[...new Set(v.split(',').map(clean).filter(Boolean))];
+const exists=t=>made.includes(t)||links.some(l=>l.tags.includes(t));
+function flash(b,text){const old=b.dataset.label||(b.dataset.label=b.textContent);b.textContent=text;setTimeout(()=>b.textContent=old,1500)}
+const fix=t=>made.includes('type:'+t)?'type:'+t:t;
+function boxes(){return [...$('types').querySelectorAll('input')]}
+try{made=JSON.parse(localStorage.getItem(KEY+'Tags'))||[]}catch(e){}
+try{if(!localStorage.getItem(KEY+'Seeded')){made=[...new Set([...made.filter(t=>!TYPES.includes(t)),...TYPES.map(t=>'type:'+t)])];localStorage.setItem(KEY+'Tags',JSON.stringify(made));localStorage.setItem(KEY+'Seeded','1')}}catch(e){made=TYPES.map(t=>'type:'+t)}
+const tidy=t=>{const g=(String(t).match(/^(author|type):/)||[''])[0];return g+clean(String(t).slice(g.length))};
+made=[...new Set(made.map(tidy))];made=made.map(fix);links.forEach(l=>l.tags=[...new Set(l.tags.map(tidy).map(fix))]);
+function storeTags(){try{localStorage.setItem(KEY+'Tags',JSON.stringify(made))}catch(e){$('msg').textContent='Could not save the tag.'}syncTags()}
+let sel=[];
+try{sel=(localStorage.getItem(KEY+'Active')||'').split(',').filter(Boolean)}catch(e){}
+const opened=new Set();
+function picks(){
+  [['author','author','author:'],['tags','tags','']].forEach(([id,field,g])=>{
+    const q=$('find'+id).value.trim().toLowerCase(),have=split($(field).value),box=$('pick'+id),top=box.scrollTop;
+    const names=[...new Set([...made,...links.flatMap(l=>l.tags)].filter(t=>grp(t)===g).map(nm))].filter(n=>n.includes(q)).sort((a,b)=>a.localeCompare(b,'vi'));
+    box.replaceChildren(...names.map(n=>{const b=button(n,()=>{const now=split($(field).value);$(field).value=(now.includes(n)?now.filter(x=>x!==n):[...now,n]).join(', ');picks()},'tag');b.setAttribute('aria-pressed',have.includes(n));return b}));
+    if(q&&!names.length)box.append(el('small','No match. Type it in the box above to create it.'));
+    box.scrollTop=top;
+  });
+  pickTypes();
+}
+function pickTypes(){const q=$('findtype').value.trim().toLowerCase();[...$('types').children].forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(q))}
+['findauthor','findtags','findtype'].forEach(id=>{$(id).oninput=picks;$(id).onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}});
+['author','tags'].forEach(id=>$(id).oninput=picks);
+function render(){
+  const all=[...new Set([...made,...links.flatMap(l=>l.tags)])].sort((a,b)=>nm(a).localeCompare(nm(b),'vi'));
+  sel=sel.filter(t=>all.includes(t));active=sel.length===1?sel[0]:'';
+  if(!active)picking=false;
+  try{localStorage.setItem(KEY+'Active',sel.join(','))}catch(e){}
+  const last=Math.max(0,...links.map(l=>l.opened||0));
+  const on=new Set(boxes().filter(c=>c.checked).map(c=>c.value));
+  $('types').replaceChildren(...all.filter(t=>grp(t)==='type:').map(t=>{const lab=el('label'),c=el('input');c.type='checkbox';c.value=t;c.checked=on.has(t);c.style.width='auto';lab.append(c,' '+nm(t));return lab}));
+  $('tools').replaceChildren();
+  if(active)$('tools').append(
+    button(picking?'Done':'Choose links for "'+nm(active)+'"',()=>{picking=!picking;$('form').reset();render()},'primary'),
+    button('Delete tag',e=>{const b=e.target;if(b.textContent==='Delete tag'){b.textContent='Tap again to delete tag';return}made=made.filter(t=>t!==active);links.forEach(l=>l.tags=l.tags.filter(t=>t!==active));$('form').reset();storeTags();store();render()}));
+  const pageY=scrollY;
+  $('chips').replaceChildren(...[['Author','author:'],['Type','type:'],['Tags','']].map(([label,g])=>tagBrowser(label,g,all)));
+  requestAnimationFrame(()=>scrollTo(0,pageY));
+  picks();
+  if(sel.length>1)$('tools').append(button('Clear '+sel.length+' filters',()=>{sel=[];render()}));
+  const q=$('q').value.toLowerCase();
+  $('hits').replaceChildren(...(q.trim()?all.filter(t=>inScope(t)&&nm(t).includes(q.trim())).slice(0,12):[]).map(t=>{
+    const b=button(nm(t)+' ('+(grp(t)==='author:'?'author':grp(t)?'type':'tag')+')',()=>{sel=sel.includes(t)?sel.filter(x=>x!==t):[...sel,t];picking=false;$('q').value='';render()},'tag');
+    b.setAttribute('aria-pressed',sel.includes(t));return b}));
+  const shown=links.filter(l=>(picking||!sel.length||sel[$('mode').value==='any'?'some':'every'](t=>l.tags.includes(t)))&&hay(l).includes(q));
+  if($('order').value==='az')shown.sort((a,b)=>a.title.localeCompare(b.title,'vi',{numeric:true}));
+  $('list').replaceChildren(...shown.map(l=>{
+    const li=el('li'),a=el('a',l.title);li.dataset.l=ltr(l.title);a.href=l.url;a.target='_blank';a.rel='noopener';
+    a.onclick=()=>{l.opened=Date.now();store();setTimeout(render)};
+    if(last&&l.opened===last){li.style.outline='3px solid var(--accent)';li.append(el('strong','★ Last opened'))}
+    const row=el('div','','row');
+    row.append(
+      button('Edit',()=>{$('adder').open=true;$('form').reset();editing=l;preview(l.thumb);$('title').value=l.title;$('url').value=l.url;$('author').value=l.tags.filter(t=>grp(t)==='author:').map(nm).join(', ');$('tags').value=l.tags.filter(t=>!grp(t)).join(', ');boxes().forEach(c=>c.checked=l.tags.includes(c.value));picks();$('save').textContent='Save changes';scrollTo(0,0)}),
+      button('Delete',e=>{const b=e.target;if(b.textContent==='Delete'){b.textContent='Tap again to delete';return}links=links.filter(x=>x!==l);if(editing===l)$('form').reset();store();render()}));
+    row.insertBefore(button(l.thumb?'Change thumbnail':'Add thumbnail',()=>quickThumb(l)),row.lastChild);
+    if(l.thumb){row.insertBefore(button('Remove thumbnail',()=>{l.thumb='';store();render()}),row.lastChild);const i=el('img');i.src=l.thumb;i.alt='Change thumbnail for '+l.title;i.onclick=()=>quickThumb(l);li.append(i)}
+    li.append(a,el('small',l.tags.map(nm).join(', ')),row);
+    if(picking){
+      const lab=el('label'),c=el('input');c.type='checkbox';c.style.width='auto';c.checked=l.tags.includes(active);
+      c.onchange=()=>{if(!made.includes(active))made.push(active);l.tags=c.checked?[...l.tags,active]:l.tags.filter(t=>t!==active);storeTags();store();render()};
+      lab.append(c,' Has tag "'+nm(active)+'"');row.replaceChildren(lab);
+    }
+    return li}));
+  if(!shown.length)$('list').append(el('li',links.length?'No links match.':'Paste your first Drive link above.'));
+  buildAz(shown);
+}
+async function shrink(f){
+  const img=new Image();
+  img.src=await new Promise((ok,no)=>{const d=new FileReader();d.onload=()=>ok(d.result);d.onerror=no;d.readAsDataURL(f)});
+  await img.decode();
+  const k=Math.min(1,480/img.width,480/img.height),c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.75);
+}
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const url=$('url').value.trim();
+  if(!/^https?:\/\//i.test(url)){$('msg').textContent='Links must start with http or https.';return}
+  const item={title:$('title').value.trim(),url,tags:[...new Set([...split($('author').value).map(t=>'author:'+t),...split($('tags').value).map(fix),...boxes().filter(c=>c.checked).map(c=>c.value)])]};
+  const target=editing,f=$('thumb').files[0];
+  let thumb=$('nothumb').checked?'':(target&&target.thumb)||'';
+  if(f){try{thumb=await shrink(f)}catch(err){$('msg').textContent='Could not read that image. Try a JPG or PNG.';return}}
+  item.thumb=thumb;
+  if(editing)Object.assign(editing,item);else links.unshift(item);
+  store();$('form').reset();render();
+};
+const BR={},PER=30;
+const kfmt=n=>n>=1e6?+(n/1e6).toFixed(1)+'M':n>=1000?+(n/1000).toFixed(1)+'K':String(n);
+function tagBrowser(label,g,all){
+  const st=BR[g]||(BR[g]={letter:'',page:0,q:''}),box=el('details','','box'),n=sel.filter(t=>grp(t)===g).length;
+  box.open=opened.has(g);box.ontoggle=()=>box.open?opened.add(g):opened.delete(g);
+  const noun=g==='author:'?'author':g==='ty
