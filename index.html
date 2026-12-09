@@ -8,6 +8,7 @@
 
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#08677a">
+<script>window.onerror=function(m,s,l){var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#b00020;color:#fff;padding:8px 12px;font:13px system-ui';d.textContent='Error: '+m+' (line '+l+')';(document.body||document.documentElement).appendChild(d)};window.addEventListener('unhandledrejection',function(e){window.onerror(String(e.reason),'',0)})</script>
 <style>
 :root{color-scheme:light;--bg:#eef3f4;--card:#fff;--ink:#14262b;--mute:#546a70;--line:#cbd8db;--accent:#08677a;--on:#fff}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1c20;--card:#182a2f;--ink:#e4eff1;--mute:#9ab1b7;--line:#2c444b;--accent:#5cc6d8;--on:#06232a}}
@@ -161,7 +162,7 @@ const tidy=t=>{const g=(String(t).match(/^(author|type):/)||[''])[0];return g+cl
 made=[...new Set(made.map(tidy))];made=made.map(fix);links.forEach(l=>l.tags=[...new Set(l.tags.map(tidy).map(fix))]);
 function storeTags(){try{localStorage.setItem(KEY+'Tags',JSON.stringify(made))}catch(e){$('msg').textContent='Could not save the tag.'}syncTags()}
 let sel=[];
-try{sel=(localStorage.getItem(KEY+'Active')||'').split(',').filter(Boolean)}catch(e){}
+  try{sel=(localStorage.getItem(KEY+'Active')||'').split(',').filter(Boolean)}catch(e){}
 const opened=new Set();
 function picks(){
   [['author','author','author:'],['tags','tags','']].forEach(([id,field,g])=>{
@@ -245,4 +246,248 @@ const kfmt=n=>n>=1e6?+(n/1e6).toFixed(1)+'M':n>=1000?+(n/1000).toFixed(1)+'K':St
 function tagBrowser(label,g,all){
   const st=BR[g]||(BR[g]={letter:'',page:0,q:''}),box=el('details','','box'),n=sel.filter(t=>grp(t)===g).length;
   box.open=opened.has(g);box.ontoggle=()=>box.open?opened.add(g):opened.delete(g);
-  const noun=g==='author:'?'author':g==='ty
+  const noun=g==='author:'?'author':g==='type:'?'type':'tag';
+  box.append(el('summary',label+(n?' ('+n+' selected)':'')));
+  if(n)box.append(button('Clear '+label.toLowerCase(),()=>{sel=sel.filter(t=>grp(t)!==g);render()}));
+  const tags=all.filter(t=>grp(t)===g),cnt={};
+  links.forEach(l=>l.tags.forEach(t=>cnt[t]=(cnt[t]||0)+1));
+  const id='bq'+(g.replace(':','')||'tags'),qq=clean(st.q||'').replace(/,/g,'');
+  const inp=el('input');inp.id=id;inp.type='search';inp.placeholder='Search '+noun+'s';inp.value=st.q||'';
+  inp.oninput=()=>{st.q=inp.value;st.page=0;const p=inp.selectionStart;render();const x=$(id);if(x){x.focus();x.setSelectionRange(p,p)}};
+  box.append(inp);
+  const want=g?g+qq:fix(qq);
+  if(qq&&!exists(want))box.append(button('Create '+noun+' "'+qq+'"',()=>{made.push(want);storeTags();st.q='';render()},'primary'));
+  const letters=new Set(tags.map(t=>ltr(nm(t))));
+  if(st.letter&&!letters.has(st.letter))st.letter='';
+  const list=tags.filter(t=>(!st.letter||ltr(nm(t))===st.letter)&&nm(t).includes(qq));
+  const pages=Math.max(1,Math.ceil(list.length/PER));
+  st.page=Math.min(st.page,pages-1);
+  const part=list.slice(st.page*PER,(st.page+1)*PER);
+  if(!tags.length){box.append(el('small','No '+noun+'s yet. Type a name above to create one.'));return box}
+  const bar=el('div','','abc');
+  [['All',''],['#','#'],...[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>[c,c])].forEach(([t,c])=>{
+    const b=button(t,()=>{st.letter=c;st.page=0;render()},'tag');
+    b.setAttribute('aria-pressed',st.letter===c);b.disabled=!!c&&!letters.has(c);bar.append(b)});
+  const grid=el('div','','tgrid');let cur=null;
+  part.forEach(t=>{
+    const L=ltr(nm(t));if(L!==cur){cur=L;grid.append(el('h3',L))}
+    const b=button('',()=>{sel=sel.includes(t)?sel.filter(x=>x!==t):[...sel,t];picking=false;render()},'tcell');
+    b.append(el('span',nm(t),'tn'),el('span',kfmt(cnt[t]||0),'tc'));
+    b.setAttribute('aria-pressed',sel.includes(t));grid.append(b)});
+  if(!part.length)grid.append(el('small','No match.'));
+  const pg=el('div','','pager');
+  if(pages>1){
+    let prev=-1;const go=p=>{st.page=p;render()};
+    if(st.page>0)pg.append(button('‹',()=>go(st.page-1),'tag'));
+    for(let i=0;i<pages;i++)if(i===0||i===pages-1||Math.abs(i-st.page)<=2){
+      if(i-prev>1)pg.append(el('span','…'));
+      const b=button(String(i+1),()=>go(i),'tag');b.setAttribute('aria-pressed',i===st.page);pg.append(b);prev=i}
+    if(st.page<pages-1)pg.append(button('›',()=>go(st.page+1),'tag'));
+  }
+  box.append(bar,grid,pg);return box;
+}
+const SCOPES=[['all','All'],['name','Name'],['author','Author'],['tag','Tag'],['type','Type']],GOF={author:'author:',type:'type:',tag:''};
+let scope=0;try{scope=Math.min(SCOPES.length-1,+localStorage.getItem(KEY+'Scope')||0)}catch(e){}
+const inScope=t=>{const s=SCOPES[scope][0];return s==='all'||(s!=='name'&&grp(t)===GOF[s])};
+const hay=l=>{const s=SCOPES[scope][0];return (s==='all'?l.title+' '+l.tags.map(nm).join(' '):s==='name'?l.title:l.tags.filter(inScope).map(nm).join(' ')).toLowerCase()};
+function showScope(){
+  $('scope').value=scope;
+  $('q').placeholder=scope?'Search '+SCOPES[scope][1].toLowerCase()+' only':'Search names, authors, tags and types';
+}
+$('scope').onchange=()=>{scope=+$('scope').value;try{localStorage.setItem(KEY+'Scope',scope)}catch(e){}showScope();render()};
+showScope();
+const ltr=t=>{const c=String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').trim().charAt(0).toUpperCase();return /[A-Z]/.test(c)?c:'#'};
+function buildAz(shown){
+  const nav=$('az'),on=$('order').value==='az'&&shown.length>0&&!$('library').hidden;
+  nav.hidden=!on;if(!on)return;
+  const have=new Set(shown.map(l=>ltr(l.title)));
+  nav.replaceChildren(...[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ','#'].map(c=>{
+    const b=button(c,()=>{const t=[...$('list').children].find(x=>x.dataset.l===c);if(t)t.scrollIntoView({block:'start'})});
+    b.disabled=!have.has(c);b.setAttribute('aria-label','Jump to '+c);return b}));
+}
+function quickThumb(l){
+  const f=$('thumbquick');f.value='';
+  f.onchange=async()=>{const file=f.files[0];if(!file)return;
+    try{l.thumb=await shrink(file);store();render();$('msg').textContent='Thumbnail updated.'}
+    catch(e){$('msg').textContent='Could not read that image. Try a JPG or PNG.'}};
+  f.click();
+}
+function preview(src){$('preview').hidden=!src;if(src)$('preview').src=src;else $('preview').removeAttribute('src')}
+$('thumb').onchange=()=>{const f=$('thumb').files[0];$('nothumb').checked=false;$('thumbmsg').textContent='';
+  if(!f){preview(editing&&editing.thumb);return}
+  shrink(f).then(src=>{preview(src);$('thumbmsg').textContent='Image ready. Tap the save button to keep it.'},()=>{preview('');$('thumbmsg').textContent='This image could not be read. Try a screenshot or a JPG saved on the phone.'})};
+$('nothumb').onchange=()=>{if($('nothumb').checked){$('thumb').value='';preview('')}else preview(editing&&editing.thumb)};
+$('form').onreset=()=>{setTimeout(picks);$('thumbmsg').textContent='';preview('');editing=null;$('save').textContent='Add link'};
+$('q').oninput=render;
+$('mode').onchange=render;
+$('order').onchange=render;
+$('addtype').onclick=()=>{
+  const n=clean($('newtype').value).replace(/,/g,'');
+  if(!n)return;
+  const t='type:'+n;
+  if(exists(t)){flash($('addtype'),'Already exists');return}
+       made.push(t);
+  storeTags();render();
+  $('newtype').value='';
+};
+$('newtype').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('addtype').click()}};
+[['author','author:','author'],['tag','','tags']].forEach(([n,g,field])=>{
+  const add=()=>{
+    const v=clean($('new'+n).value).replace(/,/g,'');if(!v)return;
+    const t=g?g+v:fix(v);
+    if(exists(t)){flash($('add'+n),'Already exists');return}
+    made.push(t);storeTags();
+    const now=split($(field).value);if(!now.includes(v))$(field).value=[...now,v].join(', ');
+    $('new'+n).value='';render();flash($('add'+n),'Added ✓');
+  };
+  $('add'+n).onclick=add;
+  $('new'+n).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
+});
+$('exp').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({links,tags:made})],{type:'application/json'}));a.download='drive-links-backup.json';a.click()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  try{
+    const raw=JSON.parse(await e.target.files[0].text());
+    const data=Array.isArray(raw)?raw:raw.links;
+    if(!Array.isArray(raw)&&Array.isArray(raw.tags)){made=[...new Set([...made,...raw.tags.map(tidy)])].map(fix);storeTags()}
+    const have=new Set(links.map(l=>l.url));
+    const add=data.filter(l=>typeof l.title==='string'&&/^https?:\/\//i.test(l.url)&&Array.isArray(l.tags)&&!have.has(l.url));
+    add.forEach(l=>{l.tags=l.tags.map(String).map(fix);if(!String(l.thumb).startsWith('data:image/'))l.thumb=''});links.push(...add);store();render();$('msg').textContent='Imported '+add.length+' links.';
+  }catch(err){$('msg').textContent='That file is not a Drive Links backup.'}
+  e.target.value='';
+};
+/* ---- Sync (Firebase Firestore) ---- */
+const FB={apiKey:'PASTE',authDomain:'PASTE',projectId:'PASTE'};
+let root=null,col=null,unsub=[],pushed={},firstTags=true;
+const idOf=l=>{let h=5381;for(const ch of l.url)h=(h*33^ch.charCodeAt(0))>>>0;return h.toString(36)+l.url.length};
+const pub=l=>({title:l.title,url:l.url,tags:l.tags,thumb:l.thumb||''});
+const sm=t=>$('syncmsg').textContent=t;
+function syncPush(){
+  if(!col)return;
+  const ids=new Set();
+  links.forEach(l=>{const id=idOf(l),d=pub(l),s=JSON.stringify(d);ids.add(id);
+    if(pushed[id]!==s){pushed[id]=s;col.doc(id).set(d).catch(()=>sm('Sync failed.'))}});
+  Object.keys(pushed).forEach(id=>{if(!ids.has(id)){delete pushed[id];col.doc(id).delete().catch(()=>sm('Sync failed.'))}});
+}
+function syncTags(){if(root)root.set({tags:made},{merge:true}).catch(()=>sm('Sync failed.'))}
+function disconnect(){unsub.forEach(f=>f());unsub=[];root=col=null;pushed={}}
+function connect(code){
+  disconnect();
+  root=firebase.firestore().collection('sync').doc(code);
+  col=root.collection('links');firstTags=true;
+  unsub.push(col.onSnapshot(s=>{
+    s.docChanges().forEach(c=>{
+      const id=c.doc.id,d=c.doc.data();
+      if(c.type==='removed'){links=links.filter(l=>idOf(l)!==id);delete pushed[id];return}
+      pushed[id]=JSON.stringify(pub(d));
+      const i=links.findIndex(l=>idOf(l)===id);
+      if(i>=0)Object.assign(links[i],pub(d));else links.unshift({...pub(d),opened:0});
+    });
+    try{localStorage.setItem(KEY,JSON.stringify(links))}catch(e){}
+    render();sm('Synced '+new Date().toLocaleTimeString());
+  },e=>sm('Sync error: '+e.message)));
+  unsub.push(root.onSnapshot(s=>{
+    const r=(s.exists&&s.data().tags)||[];
+    if(firstTags){firstTags=false;made=[...new Set([...made,...r])];storeTags();render();return}
+    if(JSON.stringify(r)!==JSON.stringify(made)){made=r;try{localStorage.setItem(KEY+'Tags',JSON.stringify(made))}catch(e){}render()}
+  },e=>sm('Sync error: '+e.message)));
+  syncPush();
+}
+const mail=c=>c+'@drivelinks.app';
+const cleanCode=()=>clean($('code').value).replace(/[^a-z0-9-]/g,'');
+async function login(make){
+  const c=cleanCode(),p=$('pass').value;
+  if(c.length<3){sm('Enter your account code.');return}
+  if(p.length<6){sm('Password must be at least 6 characters.');return}
+  if(typeof firebase==='undefined'){sm('Go online once to connect.');return}
+  sm(make?'Creating account…':'Unlocking…');
+  try{
+    if(make)await firebase.auth().createUserWithEmailAndPassword(mail(c),p);
+    else await firebase.auth().signInWithEmailAndPassword(mail(c),p);
+    $('pass').value='';
+    try{localStorage.setItem(KEY+'Code',c)}catch(e){}
+  }catch(e){
+    const k=e.code||'';
+    sm(k.includes('email-already')?'That code already has an account. Use Unlock account.':
+       k.includes('user-not-found')?'No account for that code yet. Tap Create account.':
+       k.includes('wrong-password')||k.includes('invalid-credential')?'Wrong code or password.':
+       k.includes('weak-password')?'Password is too weak (6+ characters).':
+       k.includes('too-many')?'Too many tries. Wait a bit and try again.':
+       'Could not sign in: '+(e.message||k));
+  }
+}
+$('connect').onclick=()=>login(false);
+$('create').onclick=()=>login(true);
+$('pass').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();login(false)}};
+$('signout').onclick=async()=>{
+  try{await firebase.auth().signOut()}catch(e){}
+  disconnect();try{localStorage.removeItem(KEY+'Code')}catch(e){}
+  $('code').value='';$('pass').value='';sm('Signed out. Data stays on this device.');menuStats();
+};
+try{
+  if(typeof firebase!=='undefined'){
+    firebase.initializeApp(FB);
+    firebase.auth().onAuthStateChanged(u=>{
+      if(u&&u.email&&u.email.endsWith('@drivelinks.app')){
+        const c=u.email.replace('@drivelinks.app','');
+        $('code').value=c;connect(c);menuStats();
+      }else{disconnect();menuStats()}
+    });
+  }
+}catch(e){sm('Sync could not start.')}
+
+/* ---- Main menu ---- */
+function menuStats(){
+  const n=g=>new Set([...made,...links.flatMap(l=>l.tags)].filter(t=>grp(t)===g)).size;
+  const c=(k,w)=>k+' '+w+(k===1?'':'s');
+  $('msub').textContent=links.length?c(links.length,'link')+' saved':'Nothing saved yet. Add your first link.';
+  $('m-lib').textContent=links.length?'Browse all '+c(links.length,'link'):'No links yet';
+  $('m-author').textContent=c(n('author:'),'author');
+  $('m-type').textContent=c(n('type:'),'type');
+  $('m-tag').textContent=c(n(''),'tag');
+  let code='';try{code=localStorage.getItem(KEY+'Code')||''}catch(e){}
+  $('m-sync').textContent=root?'Unlocked: '+code:'Locked. Enter code and password';
+  const last=links.reduce((a,l)=>l.opened&&(!a||l.opened>a.opened)?l:a,null),b=$('mcont');
+  b.hidden=!last;
+  if(last){
+    b.href=last.url;
+    b.onclick=()=>{last.opened=Date.now();store()};
+    const t=el('span');t.append(el('small','Open again'),el('b',last.title));
+    b.replaceChildren(...(last.thumb&&last.thumb.startsWith('data:image/')?[Object.assign(el('img'),{src:last.thumb,alt:''})]:[]),t);
+  }
+}
+function showView(v,after){
+  const lib=v==='library';
+  $('menu').hidden=lib;$('library').hidden=!lib;
+  if(lib){render();if(after)after()}else{menuStats();$('az').hidden=true}
+  scrollTo(0,0);
+}
+function route(){showView(location.hash==='#library'?'library':'menu')}
+function toLibrary(after){
+  if(location.hash==='#library'){showView('library',after);return}
+  const h=()=>{removeEventListener('hashchange',h);showView('library',after)};
+  removeEventListener('hashchange',route);
+  addEventListener('hashchange',h);
+  location.hash='library';
+  setTimeout(()=>addEventListener('hashchange',route),0);
+}
+const GO={
+  library:()=>toLibrary(),
+  add:()=>toLibrary(()=>{$('adder').open=true;$('title').focus()}),
+  'author:':()=>{opened.add('author:');toLibrary(()=>{render();$('chips').scrollIntoView()})},
+  'type:':()=>{opened.add('type:');toLibrary(()=>{render();$('chips').scrollIntoView()})},
+  tags:()=>{opened.add('');toLibrary(()=>{render();$('chips').scrollIntoView()})},
+  sync:()=>toLibrary(()=>{$('sync').open=true;$('sync').scrollIntoView()}),
+  export:()=>$('exp').click(),
+  import:()=>$('imp').click()
+};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>GO[b.dataset.go]());
+$('mq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=$('mq').value;toLibrary(()=>{$('q').value=v;render()});$('mq').value=''}};
+$('tomenu').onclick=()=>{if(location.hash==='#library')history.back();else showView('menu')};
+addEventListener('hashchange',route);
+route();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
+
